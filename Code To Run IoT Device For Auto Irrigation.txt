@@ -1,0 +1,43 @@
+#include <DHT.h>
+
+#define SOIL_SENSOR A0     // Soil moisture sensor on analog pin A0
+#define DHTPIN 2           // DHT11 data pin connected to D2
+#define DHTTYPE DHT11      // Type of DHT sensor
+#define RELAY_PIN 7        // Relay module connected to digital pin 7
+
+DHT dht(DHTPIN, DHTTYPE);  // Initialize DHT sensor
+
+void setup() {
+  Serial.begin(9600);             // Start serial monitor
+  dht.begin();                    // Start DHT sensor
+  pinMode(RELAY_PIN, OUTPUT);    
+  digitalWrite(RELAY_PIN, LOW);  // Keep pump OFF at start
+}
+
+void loop() {
+  int soilMoisture = analogRead(SOIL_SENSOR);        // Read moisture level
+  float temperature = dht.readTemperature();         // Read temperature
+  float humidity = dht.readHumidity();               // Read humidity
+
+  // Print values to Serial Monitor
+  Serial.print("Soil Moisture: "); Serial.println(soilMoisture);
+  Serial.print("Temperature: "); Serial.print(temperature); Serial.println(" °C");
+  Serial.print("Humidity: "); Serial.print(humidity); Serial.println(" %");
+
+  // Check if DHT readings are valid
+  if (isnan(temperature) || isnan(humidity)) {
+    Serial.println("Failed to read from DHT sensor!");
+  }
+
+  // Adjust threshold based on testing — lower value = more dry
+  if (soilMoisture < 300) {
+    digitalWrite(RELAY_PIN, HIGH);  // Turn ON pump
+    Serial.println("Soil is dry! Watering the plant... 💧");
+  } else {
+    digitalWrite(RELAY_PIN, LOW);   // Turn OFF pump
+    Serial.println("Soil is moist. Pump OFF ✅");
+  }
+
+  Serial.println("--------------------------");
+  delay(2000);  // Wait 2 seconds before next reading
+}
